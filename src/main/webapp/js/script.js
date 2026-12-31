@@ -197,6 +197,7 @@
     let value = 3;
     countdown.textContent = String(value);
     countdown.classList.add("is-running");
+    playCountdownCue(value);
 
     celebrationTimer = window.setInterval(() => {
       countdown.classList.remove("is-running");
@@ -205,8 +206,10 @@
 
       if (value > 0) {
         countdown.textContent = String(value);
+        playCountdownCue(value);
       } else if (value === 0) {
         countdown.textContent = "2027";
+        playCountdownCue(0);
       } else {
         window.clearInterval(celebrationTimer);
         countdown.style.display = "none";
@@ -323,7 +326,7 @@
       if (!AudioContextClass) return null;
       audioContext = new AudioContextClass();
       audioMasterGain = audioContext.createGain();
-      audioMasterGain.gain.value = soundMuted ? 0 : 0.42;
+      audioMasterGain.gain.value = soundMuted ? 0 : 0.72;
       audioMasterGain.connect(audioContext.destination);
 
       noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
@@ -334,6 +337,47 @@
     }
     if (audioContext.state === "suspended") audioContext.resume();
     return audioContext;
+  }
+
+  function playCountdownCue(number) {
+    if (soundMuted) return;
+    const context = getAudioContext();
+    if (!context) return;
+
+    const now = context.currentTime;
+    const notes = number === 0 ? [523.25, 659.25, 783.99] : [0, 440, 523.25, 659.25][number];
+    const frequencies = number === 0 ? notes : [notes, notes * 1.5];
+
+    frequencies.forEach((frequency, index) => {
+      const start = now + (number === 0 ? index * 0.11 : 0);
+      const duration = number === 0 ? 0.48 : 0.3;
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+      oscillator.type = index === 0 ? "triangle" : "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(number === 0 ? 0.24 : 0.2, start + 0.012);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(envelope);
+      envelope.connect(audioMasterGain);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.02);
+    });
+
+    if (number > 0) {
+      const thump = context.createOscillator();
+      const thumpEnvelope = context.createGain();
+      thump.type = "sine";
+      thump.frequency.setValueAtTime(105, now);
+      thump.frequency.exponentialRampToValueAtTime(58, now + 0.16);
+      thumpEnvelope.gain.setValueAtTime(0.0001, now);
+      thumpEnvelope.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
+      thumpEnvelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+      thump.connect(thumpEnvelope);
+      thumpEnvelope.connect(audioMasterGain);
+      thump.start(now);
+      thump.stop(now + 0.22);
+    }
   }
 
   function playFireworkSound() {
@@ -354,7 +398,7 @@
     boomFilter.frequency.exponentialRampToValueAtTime(180, startTime + 0.55);
     const boomEnvelope = context.createGain();
     boomEnvelope.gain.setValueAtTime(0.0001, startTime);
-    boomEnvelope.gain.exponentialRampToValueAtTime(0.36, startTime + 0.012);
+    boomEnvelope.gain.exponentialRampToValueAtTime(0.62, startTime + 0.012);
     boomEnvelope.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.62);
     boomNoise.connect(boomFilter);
     boomFilter.connect(boomEnvelope);
@@ -368,7 +412,7 @@
     lowBoom.frequency.setValueAtTime(92, startTime);
     lowBoom.frequency.exponentialRampToValueAtTime(38, startTime + 0.38);
     lowBoomEnvelope.gain.setValueAtTime(0.0001, startTime);
-    lowBoomEnvelope.gain.exponentialRampToValueAtTime(0.32, startTime + 0.015);
+    lowBoomEnvelope.gain.exponentialRampToValueAtTime(0.42, startTime + 0.015);
     lowBoomEnvelope.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.48);
     lowBoom.connect(lowBoomEnvelope);
     lowBoomEnvelope.connect(audioMasterGain);
@@ -386,7 +430,7 @@
       crackleFilter.frequency.value = 1400 + Math.random() * 4200;
       crackleFilter.Q.value = 0.7 + Math.random() * 1.4;
       crackleEnvelope.gain.setValueAtTime(0.0001, crackleStart);
-      crackleEnvelope.gain.exponentialRampToValueAtTime(0.12 + Math.random() * 0.12, crackleStart + 0.006);
+      crackleEnvelope.gain.exponentialRampToValueAtTime(0.2 + Math.random() * 0.18, crackleStart + 0.006);
       crackleEnvelope.gain.exponentialRampToValueAtTime(0.0001, crackleStart + crackleLength);
       crackle.connect(crackleFilter);
       crackleFilter.connect(crackleEnvelope);
@@ -401,12 +445,25 @@
     sparkle.frequency.setValueAtTime(1250 + Math.random() * 900, startTime + 0.08);
     sparkle.frequency.exponentialRampToValueAtTime(520, startTime + 0.7);
     sparkleEnvelope.gain.setValueAtTime(0.0001, startTime + 0.08);
-    sparkleEnvelope.gain.exponentialRampToValueAtTime(0.045, startTime + 0.11);
+    sparkleEnvelope.gain.exponentialRampToValueAtTime(0.09, startTime + 0.11);
     sparkleEnvelope.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.72);
     sparkle.connect(sparkleEnvelope);
     sparkleEnvelope.connect(audioMasterGain);
     sparkle.start(startTime + 0.08);
     sparkle.stop(startTime + 0.74);
+
+    const launch = context.createOscillator();
+    const launchEnvelope = context.createGain();
+    launch.type = "sine";
+    launch.frequency.setValueAtTime(320 + Math.random() * 120, startTime);
+    launch.frequency.exponentialRampToValueAtTime(1050 + Math.random() * 350, startTime + 0.34);
+    launchEnvelope.gain.setValueAtTime(0.0001, startTime);
+    launchEnvelope.gain.exponentialRampToValueAtTime(0.08, startTime + 0.12);
+    launchEnvelope.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.38);
+    launch.connect(launchEnvelope);
+    launchEnvelope.connect(audioMasterGain);
+    launch.start(startTime);
+    launch.stop(startTime + 0.4);
   }
 
   async function shareSurprise() {
@@ -457,8 +514,9 @@
 
   soundButton.addEventListener("click", () => {
     soundMuted = !soundMuted;
-    if (audioMasterGain && audioContext) {
-      audioMasterGain.gain.setTargetAtTime(soundMuted ? 0 : 0.42, audioContext.currentTime, 0.035);
+    const context = getAudioContext();
+    if (audioMasterGain && context) {
+      audioMasterGain.gain.setTargetAtTime(soundMuted ? 0 : 0.72, context.currentTime, 0.035);
     }
     soundButton.setAttribute("aria-pressed", String(!soundMuted));
     soundButton.setAttribute("aria-label", soundMuted ? "Turn on celebration sound" : "Mute celebration sound");
