@@ -13,6 +13,7 @@
   const soundButton = document.getElementById("soundButton");
   const soundIcon = document.getElementById("soundIcon");
   const soundLabel = document.getElementById("soundLabel");
+  const newYearVoice = document.getElementById("newYearVoice");
   const countdown = document.getElementById("countdown");
   const canvas = document.getElementById("fireworksCanvas");
   const confettiContainer = document.getElementById("confettiContainer");
@@ -33,6 +34,7 @@
   let audioMasterGain = null;
   let noiseBuffer = null;
   let celebrationTimer = null;
+  let voiceTimer = null;
   let lastAttemptTime = 0;
   let resizeTimer = null;
   let lastPointerAttempt = null;
@@ -215,6 +217,7 @@
         countdown.style.display = "none";
         celebrationScreen.classList.add("is-revealed");
         startFireworks();
+        voiceTimer = window.setTimeout(playNewYearVoice, 750);
       }
 
       countdown.classList.add("is-running");
@@ -466,6 +469,51 @@
     launch.stop(startTime + 0.4);
   }
 
+  function playNewYearVoice() {
+    if (soundMuted) return;
+
+    if (audioMasterGain && audioContext) {
+      audioMasterGain.gain.setTargetAtTime(0.24, audioContext.currentTime, 0.12);
+    }
+    newYearVoice.volume = 0.76;
+    newYearVoice.currentTime = 0;
+    newYearVoice.onended = restoreFireworkVolume;
+    const playback = newYearVoice.play();
+    if (playback) {
+      playback.catch(() => {
+        if (!speakWithBrowserVoice()) restoreFireworkVolume();
+      });
+    }
+  }
+
+  function restoreFireworkVolume() {
+    if (audioMasterGain && audioContext) {
+      audioMasterGain.gain.setTargetAtTime(soundMuted ? 0 : 0.72, audioContext.currentTime, 0.3);
+    }
+  }
+
+  function speakWithBrowserVoice() {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || soundMuted) return false;
+
+    const utterance = new window.SpeechSynthesisUtterance("Happy New Year!");
+    const voices = window.speechSynthesis.getVoices();
+    const englishVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith("en"));
+    const preferredVoice = englishVoices.find((voice) =>
+      /female|samantha|victoria|karen|zira|susan|ava|serena|tessa|fiona|moira|allison|aria|jenny/i.test(voice.name)
+    );
+
+    utterance.voice = preferredVoice || englishVoices[0] || null;
+    utterance.lang = utterance.voice?.lang || "en-US";
+    utterance.rate = 0.88;
+    utterance.pitch = 1.16;
+    utterance.volume = 0.75;
+    utterance.onend = restoreFireworkVolume;
+    utterance.onerror = restoreFireworkVolume;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    return true;
+  }
+
   async function shareSurprise() {
     const shareData = {
       title: "Happy New Year 2027!",
@@ -495,6 +543,11 @@
 
   function resetExperience() {
     window.clearInterval(celebrationTimer);
+    window.clearTimeout(voiceTimer);
+    newYearVoice.pause();
+    newYearVoice.currentTime = 0;
+    restoreFireworkVolume();
+    window.speechSynthesis?.cancel();
     attemptCount = 0;
     isCelebrating = false;
     lastAttemptTime = 0;
@@ -517,6 +570,11 @@
     const context = getAudioContext();
     if (audioMasterGain && context) {
       audioMasterGain.gain.setTargetAtTime(soundMuted ? 0 : 0.72, context.currentTime, 0.035);
+    }
+    newYearVoice.muted = soundMuted;
+    if (soundMuted) {
+      newYearVoice.pause();
+      window.speechSynthesis?.cancel();
     }
     soundButton.setAttribute("aria-pressed", String(!soundMuted));
     soundButton.setAttribute("aria-label", soundMuted ? "Turn on celebration sound" : "Mute celebration sound");
