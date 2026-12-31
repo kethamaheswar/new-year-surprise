@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#09051f">
   <title>New Year 2027 Surprise</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <div class="ambient" aria-hidden="true">
@@ -37,8 +37,22 @@
           <span id="attemptMessage">Only one click away from happiness!</span>
         </div>
 
+      </div>
+      <div id="surpriseStage" class="surprise-stage">
+        <svg class="cat-holder" viewBox="0 0 140 100" aria-hidden="true">
+          <path class="cat-ear" d="M32 35 27 9l24 16M108 35l5-26-24 17" />
+          <path class="cat-head" d="M30 43c0-22 18-34 40-34s40 12 40 34v12c0 20-18 31-40 31S30 75 30 55z" />
+          <path class="cat-mark" d="M52 23c5-7 11-10 18-11m18 11c-5-7-11-10-18-11" />
+          <ellipse class="cat-eye" cx="52" cy="48" rx="4" ry="6" />
+          <ellipse class="cat-eye" cx="88" cy="48" rx="4" ry="6" />
+          <path class="cat-muzzle" d="M61 58q9-8 18 0-1 10-9 10t-9-10" />
+          <path class="cat-nose" d="m66 57 4 3 4-3" />
+          <path class="cat-whisker" d="M47 61 24 57m23 11-22 3m68-10 23-4M93 68l22 3" />
+          <path class="cat-paw" d="M17 78c0-9 7-16 16-16s16 7 16 16v9H17zm74 0c0-9 7-16 16-16s16 7 16 16v9H91z" />
+          <path class="cat-paw-line" d="M29 78v6m8-6v6m62-6v6m8-6v6" />
+        </svg>
         <button id="surpriseButton" class="surprise-button" type="button" aria-label="Click here for your surprise">
-          <span>CLICK HERE FOR YOUR SURPRISE</span>
+          <span>Catch your surprise</span>
           <span class="button-icon" aria-hidden="true">🎉</span>
         </button>
       </div>
@@ -79,6 +93,6 @@
     </section>
   </main>
 
-  <script src="js/script.js"></script>
+  <script src="js/script.js?v=2"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 
   const prankScreen = document.getElementById("prankScreen");
   const celebrationScreen = document.getElementById("celebrationScreen");
+  const surpriseStage = document.getElementById("surpriseStage");
   const surpriseButton = document.getElementById("surpriseButton");
   const prankCopy = document.getElementById("prankCopy");
   const messageArea = document.getElementById("messageArea");
@@ -71,30 +72,41 @@
   function moveSurpriseButton() {
     if (attemptCount >= 5 || isCelebrating) return;
 
-    surpriseButton.classList.add("is-moving");
-    const buttonRect = surpriseButton.getBoundingClientRect();
+    const stageRect = surpriseStage.getBoundingClientRect();
     const copyRect = prankCopy.getBoundingClientRect();
     const messageRect = messageArea.getBoundingClientRect();
-    const viewportWidth = document.documentElement.clientWidth;
-    const viewportHeight = document.documentElement.clientHeight;
-    const margin = 14;
-    const buttonWidth = buttonRect.width;
-    const buttonHeight = buttonRect.height;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const margin = 20;
+    const stageWidth = stageRect.width;
+    const stageHeight = stageRect.height;
+    const maxLeft = Math.max(margin, viewportWidth - stageWidth - margin);
+    const maxTop = Math.max(margin, viewportHeight - stageHeight - margin);
     let chosenPosition = null;
+    let bestPosition = null;
+    let lowestOverlap = Infinity;
 
-    for (let i = 0; i < 80; i += 1) {
-      const left = margin + Math.random() * Math.max(1, viewportWidth - buttonWidth - margin * 2);
-      const top = margin + Math.random() * Math.max(1, viewportHeight - buttonHeight - margin * 2);
+    for (let i = 0; i < 100; i += 1) {
+      const left = margin + Math.random() * Math.max(0, maxLeft - margin);
+      const top = margin + Math.random() * Math.max(0, maxTop - margin);
       const candidate = {
         left,
         top,
-        right: left + buttonWidth,
-        bottom: top + buttonHeight
+        right: left + stageWidth,
+        bottom: top + stageHeight
       };
 
+      const overlapsCopy = rectanglesOverlap(candidate, copyRect, 18);
+      const overlapsMessage = rectanglesOverlap(candidate, messageRect, 18);
+      const overlapScore = (overlapsCopy ? 1 : 0) + (overlapsMessage ? 1 : 0);
+      if (overlapScore < lowestOverlap) {
+        lowestOverlap = overlapScore;
+        bestPosition = candidate;
+      }
+
       if (
-        !rectanglesOverlap(candidate, copyRect, 18) &&
-        !rectanglesOverlap(candidate, messageRect, 18)
+        !overlapsCopy &&
+        !overlapsMessage
       ) {
         chosenPosition = candidate;
         break;
@@ -102,15 +114,13 @@
     }
 
     if (!chosenPosition) {
-      chosenPosition = {
-        left: margin,
-        top: viewportHeight - buttonHeight - margin
-      };
+      chosenPosition = bestPosition;
     }
 
-    surpriseButton.style.left = `${chosenPosition.left}px`;
-    surpriseButton.style.bottom = "auto";
-    surpriseButton.style.top = `${chosenPosition.top}px`;
+    surpriseStage.style.left = `${chosenPosition.left}px`;
+    surpriseStage.style.bottom = "auto";
+    surpriseStage.style.top = `${chosenPosition.top}px`;
+    surpriseStage.classList.add("is-moving");
   }
 
   function registerAttempt(pointerType) {
@@ -128,11 +138,11 @@
       return;
     }
 
-    surpriseButton.classList.remove("is-moving");
     surpriseButton.classList.add("is-ready");
-    surpriseButton.style.left = "50%";
-    surpriseButton.style.top = "auto";
-    surpriseButton.style.bottom = "42px";
+    surpriseStage.classList.remove("is-moving");
+    surpriseStage.style.left = "50%";
+    surpriseStage.style.top = "auto";
+    surpriseStage.style.bottom = "24px";
   }
 
   surpriseButton.addEventListener("pointerenter", (event) => {
@@ -368,8 +378,9 @@
     lastAttemptTime = 0;
     lastPointerAttempt = null;
     suppressNextClick = false;
-    surpriseButton.classList.remove("is-moving", "is-ready");
-    surpriseButton.removeAttribute("style");
+    surpriseButton.classList.remove("is-ready");
+    surpriseStage.classList.remove("is-moving");
+    surpriseStage.removeAttribute("style");
     setAnimatedMessage("Only one click away from happiness!");
 
     celebrationScreen.classList.remove("is-visible", "is-revealed");

@@ -237,35 +237,101 @@ button {
   animation: emojiNudge 1.4s ease-in-out infinite alternate;
 }
 
-.surprise-button {
+.surprise-stage {
   position: fixed;
   z-index: 20;
   left: 50%;
-  bottom: 42px;
-  width: min(330px, calc(100vw - 40px));
-  min-height: 64px;
+  bottom: 24px;
+  width: min(244px, calc(100vw - 36px));
+  height: 126px;
+  transform: translateX(-50%);
+  transition: left 420ms cubic-bezier(.2,.9,.25,1), top 420ms cubic-bezier(.2,.9,.25,1), bottom 420ms cubic-bezier(.2,.9,.25,1), transform 180ms ease;
+}
+
+.surprise-stage.is-moving {
+  transform: none;
+}
+
+.cat-holder {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  width: 112px;
+  height: 80px;
+  overflow: visible;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 7px 12px rgba(9, 5, 31, 0.32));
+  pointer-events: none;
+}
+
+.cat-head {
+  fill: #fff0dc;
+  stroke: #8d5c7d;
+  stroke-width: 3;
+}
+
+.cat-ear {
+  fill: #fff0dc;
+  stroke: #8d5c7d;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.cat-mark,
+.cat-whisker,
+.cat-paw-line {
+  fill: none;
+  stroke: #e58eae;
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.cat-eye {
+  fill: #392747;
+}
+
+.cat-muzzle {
+  fill: #f7c4c6;
+}
+
+.cat-nose {
+  fill: none;
+  stroke: #a64d6a;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.cat-paw {
+  fill: #fff0dc;
+  stroke: #8d5c7d;
+  stroke-width: 3;
+}
+
+.surprise-button {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  min-height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   border: 0;
   border-radius: 999px;
   color: #27113d;
-  background: linear-gradient(135deg, #fff1a8 0%, #ffc85c 46%, #ff9a78 100%);
-  box-shadow: 0 14px 38px rgba(255, 174, 91, 0.32), inset 0 1px rgba(255, 255, 255, 0.8);
-  font-size: clamp(0.78rem, 2.5vw, 0.92rem);
+  background: linear-gradient(135deg, #fff1a8 0%, #ffc85c 52%, #ffad79 100%);
+  box-shadow: 0 12px 30px rgba(255, 174, 91, 0.28), inset 0 1px rgba(255, 255, 255, 0.8);
+  font-size: clamp(0.84rem, 2.5vw, 0.98rem);
   font-weight: 900;
-  letter-spacing: 0.045em;
+  letter-spacing: 0.015em;
   cursor: pointer;
-  transform: translateX(-50%);
-  transition: left 420ms cubic-bezier(.2,.9,.25,1), bottom 420ms cubic-bezier(.2,.9,.25,1), transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms ease, box-shadow 180ms ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   user-select: none;
-}
-
-.surprise-button.is-moving {
-  transform: translateX(0);
 }
 
 .surprise-button.is-ready {
@@ -590,8 +656,8 @@ footer {
     margin: 12px 0 4px;
   }
 
-  .surprise-button {
-    bottom: 22px;
+  .surprise-stage {
+    bottom: 18px;
   }
 
   .celebration-screen {
