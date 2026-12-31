@@ -1,0 +1,403 @@
+(() => {
+  "use strict";
+
+  const prankScreen = document.getElementById("prankScreen");
+  const celebrationScreen = document.getElementById("celebrationScreen");
+  const surpriseButton = document.getElementById("surpriseButton");
+  const prankCopy = document.getElementById("prankCopy");
+  const messageArea = document.getElementById("messageArea");
+  const attemptMessage = document.getElementById("attemptMessage");
+  const restartButton = document.getElementById("restartButton");
+  const shareButton = document.getElementById("shareButton");
+  const soundButton = document.getElementById("soundButton");
+  const soundIcon = document.getElementById("soundIcon");
+  const soundLabel = document.getElementById("soundLabel");
+  const countdown = document.getElementById("countdown");
+  const canvas = document.getElementById("fireworksCanvas");
+  const confettiContainer = document.getElementById("confettiContainer");
+  const balloonContainer = document.getElementById("balloonContainer");
+
+  const attemptMessages = [
+    "Oops! You missed it! 😂",
+    "Almost there! Try again! 😜",
+    "Haha! You really want your surprise, don't you? 🤣",
+    "One last chance... Just kidding! 😂",
+    "Okay okay! You deserve this surprise! ❤️"
+  ];
+
+  let attemptCount = 0;
+  let isCelebrating = false;
+  let soundMuted = false;
+  let audioContext = null;
+  let celebrationTimer = null;
+  let lastAttemptTime = 0;
+  let resizeTimer = null;
+  let lastPointerAttempt = null;
+  let suppressNextClick = false;
+
+  function createStars(containerId, count, className) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    container.replaceChildren();
+    for (let i = 0; i < count; i += 1) {
+      const star = document.createElement("span");
+      star.className = className;
+      star.style.left = `${Math.random() * 100}%`;
+      star.style.top = `${Math.random() * 100}%`;
+      star.style.setProperty("--duration", `${1.2 + Math.random() * 2.8}s`);
+      star.style.setProperty("--delay", `${Math.random() * -3}s`);
+      container.appendChild(star);
+    }
+  }
+
+  function setAnimatedMessage(message) {
+    messageArea.classList.add("is-changing");
+    window.setTimeout(() => {
+      attemptMessage.textContent = message;
+      messageArea.classList.remove("is-changing");
+    }, 220);
+  }
+
+  function rectanglesOverlap(first, second, padding = 12) {
+    return !(
+      first.right + padding < second.left ||
+      first.left - padding > second.right ||
+      first.bottom + padding < second.top ||
+      first.top - padding > second.bottom
+    );
+  }
+
+  function moveSurpriseButton() {
+    if (attemptCount >= 5 || isCelebrating) return;
+
+    surpriseButton.classList.add("is-moving");
+    const buttonRect = surpriseButton.getBoundingClientRect();
+    const copyRect = prankCopy.getBoundingClientRect();
+    const messageRect = messageArea.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth;
+    const viewportHeight = document.documentElement.clientHeight;
+    const margin = 14;
+    const buttonWidth = buttonRect.width;
+    const buttonHeight = buttonRect.height;
+    let chosenPosition = null;
+
+    for (let i = 0; i < 80; i += 1) {
+      const left = margin + Math.random() * Math.max(1, viewportWidth - buttonWidth - margin * 2);
+      const top = margin + Math.random() * Math.max(1, viewportHeight - buttonHeight - margin * 2);
+      const candidate = {
+        left,
+        top,
+        right: left + buttonWidth,
+        bottom: top + buttonHeight
+      };
+
+      if (
+        !rectanglesOverlap(candidate, copyRect, 18) &&
+        !rectanglesOverlap(candidate, messageRect, 18)
+      ) {
+        chosenPosition = candidate;
+        break;
+      }
+    }
+
+    if (!chosenPosition) {
+      chosenPosition = {
+        left: margin,
+        top: viewportHeight - buttonHeight - margin
+      };
+    }
+
+    surpriseButton.style.left = `${chosenPosition.left}px`;
+    surpriseButton.style.bottom = "auto";
+    surpriseButton.style.top = `${chosenPosition.top}px`;
+  }
+
+  function registerAttempt(pointerType) {
+    const now = Date.now();
+    if (now - lastAttemptTime < 180) return;
+    lastAttemptTime = now;
+
+    if (attemptCount >= 5 || isCelebrating) return;
+
+    attemptCount += 1;
+    setAnimatedMessage(attemptMessages[attemptCount - 1]);
+
+    if (attemptCount < 5) {
+      moveSurpriseButton();
+      return;
+    }
+
+    surpriseButton.classList.remove("is-moving");
+    surpriseButton.classList.add("is-ready");
+    surpriseButton.style.left = "50%";
+    surpriseButton.style.top = "auto";
+    surpriseButton.style.bottom = "42px";
+  }
+
+  surpriseButton.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse" && attemptCount < 5) {
+      registerAttempt("mouse");
+    }
+  });
+
+  surpriseButton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    lastPointerAttempt = event.pointerType;
+
+    if (attemptCount < 5) {
+      suppressNextClick = true;
+      registerAttempt(event.pointerType);
+    }
+  });
+
+  surpriseButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      lastPointerAttempt = null;
+      return;
+    }
+    if (attemptCount >= 5) {
+      startCelebration();
+    } else {
+      registerAttempt(lastPointerAttempt || "keyboard");
+      lastPointerAttempt = null;
+    }
+  });
+
+  function startCelebration() {
+    if (isCelebrating) return;
+    isCelebrating = true;
+    surpriseButton.classList.remove("is-ready");
+
+    prankScreen.classList.add("is-leaving");
+    celebrationScreen.classList.add("is-visible");
+    celebrationScreen.setAttribute("aria-hidden", "false");
+    createConfetti();
+    createBalloons();
+    runCountdown();
+  }
+
+  function runCountdown() {
+    let value = 3;
+    countdown.textContent = String(value);
+    countdown.classList.add("is-running");
+
+    celebrationTimer = window.setInterval(() => {
+      countdown.classList.remove("is-running");
+      void countdown.offsetWidth;
+      value -= 1;
+
+      if (value > 0) {
+        countdown.textContent = String(value);
+      } else if (value === 0) {
+        countdown.textContent = "2027";
+      } else {
+        window.clearInterval(celebrationTimer);
+        countdown.style.display = "none";
+        celebrationScreen.classList.add("is-revealed");
+        startFireworks();
+        playCelebrationSound();
+      }
+
+      countdown.classList.add("is-running");
+    }, 900);
+  }
+
+  function createConfetti() {
+    confettiContainer.replaceChildren();
+    const colors = ["#ffda6a", "#ff6fa3", "#83d4ff", "#a77cff", "#72e0bb", "#ffffff"];
+    for (let i = 0; i < 90; i += 1) {
+      const piece = document.createElement("span");
+      piece.className = "confetti";
+      piece.style.left = `${Math.random() * 100}%`;
+      piece.style.setProperty("--size", `${5 + Math.random() * 8}px`);
+      piece.style.setProperty("--color", colors[i % colors.length]);
+      piece.style.setProperty("--fall", `${5 + Math.random() * 6}s`);
+      piece.style.setProperty("--delay", `${Math.random() * -8}s`);
+      piece.style.setProperty("--drift", `${-120 + Math.random() * 240}px`);
+      confettiContainer.appendChild(piece);
+    }
+  }
+
+  function createBalloons() {
+    balloonContainer.replaceChildren();
+    const colors = ["linear-gradient(135deg,#ff6f9f,#c84ed8)", "linear-gradient(135deg,#ffcf69,#f58a57)", "linear-gradient(135deg,#74d7ff,#645cf0)", "linear-gradient(135deg,#80e4bd,#32b58b)"];
+    for (let i = 0; i < 10; i += 1) {
+      const balloon = document.createElement("span");
+      balloon.className = "balloon";
+      balloon.style.left = `${3 + Math.random() * 94}%`;
+      balloon.style.setProperty("--balloon", colors[i % colors.length]);
+      balloon.style.setProperty("--rise", `${9 + Math.random() * 7}s`);
+      balloon.style.setProperty("--delay", `${Math.random() * -12}s`);
+      balloonContainer.appendChild(balloon);
+    }
+  }
+
+  function startFireworks() {
+    const context = canvas.getContext("2d");
+    if (!context) return;
+
+    let particles = [];
+    let animationFrame = null;
+
+    function resizeCanvas() {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * pixelRatio;
+      canvas.height = window.innerHeight * pixelRatio;
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    }
+
+    function burst() {
+      const x = 70 + Math.random() * (window.innerWidth - 140);
+      const y = 60 + Math.random() * (window.innerHeight * 0.48);
+      const colors = ["#ffd76a", "#ff79ab", "#81d7ff", "#a78bfa", "#77e1bd"];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+
+      for (let i = 0; i < 38; i += 1) {
+        const angle = (Math.PI * 2 * i) / 38;
+        const speed = 1.4 + Math.random() * 3.2;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color,
+          size: 1.5 + Math.random() * 1.5
+        });
+      }
+    }
+
+    function animate() {
+      context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      particles = particles.filter((particle) => particle.alpha > 0.04);
+
+      particles.forEach((particle) => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.vy += 0.018;
+        particle.vx *= 0.992;
+        particle.alpha *= 0.976;
+        context.globalAlpha = particle.alpha;
+        context.fillStyle = particle.color;
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        context.fill();
+      });
+
+      context.globalAlpha = 1;
+      if (Math.random() < 0.035) burst();
+      animationFrame = window.requestAnimationFrame(animate);
+    }
+
+    resizeCanvas();
+    burst();
+    burst();
+    animate();
+
+    window.addEventListener("resize", resizeCanvas);
+    canvas.dataset.animationFrame = String(animationFrame);
+  }
+
+  function getAudioContext() {
+    if (!audioContext) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      audioContext = new AudioContextClass();
+    }
+    if (audioContext.state === "suspended") audioContext.resume();
+    return audioContext;
+  }
+
+  function playCelebrationSound() {
+    if (soundMuted) return;
+    const context = getAudioContext();
+    if (!context) return;
+
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    notes.forEach((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = index % 2 === 0 ? "triangle" : "sine";
+      oscillator.frequency.setValueAtTime(frequency, context.currentTime + index * 0.16);
+      gain.gain.setValueAtTime(0.0001, context.currentTime + index * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + index * 0.16 + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + index * 0.16 + 0.42);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(context.currentTime + index * 0.16);
+      oscillator.stop(context.currentTime + index * 0.16 + 0.45);
+    });
+  }
+
+  async function shareSurprise() {
+    const shareData = {
+      title: "Happy New Year 2027!",
+      text: "Try to catch the surprise button! 🎉",
+      url: window.location.href
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      shareButton.lastChild.textContent = " Link copied!";
+      window.setTimeout(() => {
+        shareButton.lastChild.textContent = " Share";
+      }, 1800);
+    } catch (_error) {
+      window.prompt("Copy this link:", window.location.href);
+    }
+  }
+
+  function resetExperience() {
+    window.clearInterval(celebrationTimer);
+    attemptCount = 0;
+    isCelebrating = false;
+    lastAttemptTime = 0;
+    lastPointerAttempt = null;
+    suppressNextClick = false;
+    surpriseButton.classList.remove("is-moving", "is-ready");
+    surpriseButton.removeAttribute("style");
+    setAnimatedMessage("Only one click away from happiness!");
+
+    celebrationScreen.classList.remove("is-visible", "is-revealed");
+    celebrationScreen.setAttribute("aria-hidden", "true");
+    prankScreen.classList.remove("is-leaving");
+    countdown.style.display = "grid";
+    countdown.textContent = "3";
+  }
+
+  soundButton.addEventListener("click", () => {
+    soundMuted = !soundMuted;
+    soundButton.setAttribute("aria-pressed", String(!soundMuted));
+    soundButton.setAttribute("aria-label", soundMuted ? "Turn on celebration sound" : "Mute celebration sound");
+    soundIcon.textContent = soundMuted ? "🔇" : "🔊";
+    soundLabel.textContent = soundMuted ? "Sound off" : "Sound on";
+  });
+
+  restartButton.addEventListener("click", resetExperience);
+  shareButton.addEventListener("click", shareSurprise);
+  window.addEventListener("resize", () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      if (!isCelebrating && attemptCount > 0 && attemptCount < 5) {
+        moveSurpriseButton();
+      }
+    }, 120);
+  });
+
+  createStars("backgroundStars", 90, "background-star");
+  createStars("celebrationStars", 110, "celebration-star");
+})();
